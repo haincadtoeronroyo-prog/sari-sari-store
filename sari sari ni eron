@@ -1,0 +1,275 @@
+//index.php – Welcome & Product Selection
+<?php
+session_start();
+
+// Product catalog
+$products = [
+    1 => ['name' => 'Instant Noodles', 'price' => 17.00],
+    2 => ['name' => 'Canned Sardines', 'price' => 27.00],
+    3 => ['name' => 'Rice (1kg)', 'price' => 50.00],
+    4 => ['name' => 'Cooking Oil (1L)', 'price' => 100.00],
+    5 => ['name' => 'Eggs (per piece)', 'price' => 9.00],
+    6 => ['name' => 'Softdrinks (1.5L)', 'price' => 85.00],
+    7 => ['name' => 'Bread Loaf', 'price' => 50.00],
+    8 => ['name' => 'Coffee 3-in-1 (sachet)', 'price' => 20.00],
+    9 => ['name' => 'Shampoo (sachet)', 'price' => 15.00],
+    10 => ['name' => 'Candy (per piece)', 'price' => 2.00]
+];
+
+// Handle form submission
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $_SESSION['cart'] = [];
+
+    foreach ($products as $id => $product) {
+        $quantity = isset($_POST['quantity'][$id]) ? (int)$_POST['quantity'][$id] : 0;
+        if ($quantity > 0) {
+            $_SESSION['cart'][$id] = [
+                'name' => $product['name'],
+                'price' => $product['price'],
+                'quantity' => $quantity,
+                'subtotal' => $product['price'] * $quantity
+            ];
+        }
+    }
+
+    if (!empty($_SESSION['cart'])) {
+        header('Location: cart.php');
+        exit;
+    } else {
+        $error = "Please select at least one item!";
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Welcome to Sari-Sari Store</title>
+<style>
+body { font-family: 'Segoe UI', sans-serif; background: #f0f0f0; padding: 20px; }
+.container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 15px; }
+h1 { text-align: center; margin-bottom: 10px; }
+.subtitle { text-align: center; margin-bottom: 20px; font-style: italic; color: #555; }
+.products { display: grid; gap: 15px; }
+.product-item { display: grid; grid-template-columns: 2fr 1fr 1fr; padding: 15px; background: #f8f9fa; border-radius: 10px; align-items: center; }
+.quantity-input { width: 70px; text-align: center; }
+.submit-btn { width: 100%; padding: 15px; margin-top: 20px; background: #667eea; color: white; border: none; border-radius: 10px; font-size: 18px; cursor: pointer; }
+.error { color: red; text-align: center; margin-bottom: 15px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>👋 Welcome to Sari-Sari Store!</h1>
+    <p class="subtitle">Select your items and quantities</p>
+    <?php if (!empty($error)) echo "<div class='error'>$error</div>"; ?>
+    <form method="POST">
+        <div class="products">
+            <?php foreach ($products as $id => $product): ?>
+            <div class="product-item">
+                <span><?php echo htmlspecialchars($product['name']); ?></span>
+                <span>₱<?php echo number_format($product['price'], 2); ?></span>
+                <input type="number" name="quantity[<?php echo $id; ?>]" min="0" value="0" class="quantity-input">
+            </div>
+            <?php endforeach; ?>
+        </div>
+        <button type="submit" class="submit-btn">Proceed to Cart 🛒</button>
+    </form>
+</div>
+</body>
+</html>
+
+
+
+
+
+//cart.php – Review Cart
+<?php
+session_start();
+if (!isset($_SESSION['cart']) || empty($_SESSION['cart'])) {
+    header('Location: index.php');
+    exit;
+}
+
+// Calculate total
+$total = 0;
+foreach ($_SESSION['cart'] as $item) {
+    $total += $item['subtotal'];
+}
+
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Review Your Cart</title>
+<style>
+body { font-family: 'Segoe UI', sans-serif; background: #f0f0f0; padding: 20px; }
+.container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 15px; }
+h1 { text-align: center; margin-bottom: 10px; }
+.cart-items { margin-bottom: 20px; }
+.cart-item { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; padding: 10px; border-bottom: 1px solid #ddd; }
+.cart-item:first-child { font-weight: bold; }
+.total { text-align: right; font-size: 18px; margin-bottom: 20px; }
+.button-group { display: flex; gap: 10px; justify-content: center; }
+.btn { padding: 10px 20px; border: none; border-radius: 10px; font-size: 16px; cursor: pointer; }
+.btn-back { background: #6c757d; color: white; text-decoration: none; display: inline-block; text-align: center; }
+.btn-payment { background: #28a745; color: white; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>🛒 Review Your Order</h1>
+    <div class="cart-items">
+        <div class="cart-item">
+            <span>Item</span>
+            <span>Price</span>
+            <span>Qty</span>
+            <span>Subtotal</span>
+        </div>
+        <?php foreach ($_SESSION['cart'] as $item): ?>
+        <div class="cart-item">
+            <span><?php echo htmlspecialchars($item['name']); ?></span>
+            <span>₱<?php echo number_format($item['price'],2); ?></span>
+            <span><?php echo $item['quantity']; ?></span>
+            <span>₱<?php echo number_format($item['subtotal'],2); ?></span>
+        </div>
+        <?php endforeach; ?>
+    </div>
+    <div class="total"><strong>Total: ₱<?php echo number_format($total,2); ?></strong></div>
+    <div class="button-group">
+        <a href="index.php" class="btn btn-back">← Back to Store</a>
+        <a href="payment.php" class="btn btn-payment">Proceed to Payment 💵</a>
+    </div>
+</div>
+</body>
+</html>
+
+
+
+
+
+
+//payment.php – Handle Cash Rendered
+<?php
+session_start();
+if (!isset($_SESSION['cart']) || empty($_SESSION['cart'])) {
+    header('Location: index.php');
+    exit;
+}
+
+// Calculate total
+$total = 0;
+foreach ($_SESSION['cart'] as $item) {
+    $total += $item['subtotal'];
+}
+
+$error = '';
+$change = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $cash = isset($_POST['cash']) ? (float)$_POST['cash'] : 0;
+    if ($cash < $total) {
+        $error = "❌ Insufficient amount. Please enter at least ₱" . number_format($total,2);
+    } else {
+        $change = $cash - $total;
+        // Store payment info in session
+        $_SESSION['payment'] = ['cash' => $cash, 'change' => $change];
+        // Store date and order number for receipt
+        $_SESSION['order_date'] = date('F d, Y h:i A');
+        $_SESSION['order_number'] = 'ORD-' . strtoupper(substr(md5(time()),0,8));
+        header('Location: receipt.php');
+        exit;
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment</title>
+<style>
+body { font-family: 'Segoe UI', sans-serif; background: #f0f0f0; padding: 20px; }
+.container { max-width: 400px; margin: auto; background: white; padding: 30px; border-radius: 15px; text-align: center; }
+h1 { margin-bottom: 15px; }
+.total { font-size: 20px; margin-bottom: 15px; }
+input[type=number] { padding: 10px; width: 100%; margin-bottom: 10px; border-radius: 5px; border: 1px solid #ddd; }
+button { padding: 12px 20px; width: 100%; background: #28a745; color: white; border: none; border-radius: 10px; font-size: 16px; cursor: pointer; }
+.error { color: red; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>💵 Payment</h1>
+    <div class="total">Total Amount: ₱<?php echo number_format($total,2); ?></div>
+    <?php if($error) echo "<div class='error'>$error</div>"; ?>
+    <form method="POST">
+        <input type="number" step="0.01" name="cash" placeholder="Enter cash rendered" required>
+        <button type="submit">Pay Now</button>
+    </form>
+</div>
+</body>
+</html>
+
+
+
+
+
+
+//receipt.php – Summary & Thank You
+<?php
+session_start();
+if (!isset($_SESSION['cart']) || empty($_SESSION['cart']) || !isset($_SESSION['payment'])) {
+    header('Location: index.php');
+    exit;
+}
+
+$cart = $_SESSION['cart'];
+$payment = $_SESSION['payment'];
+$total = 0;
+foreach ($cart as $item) $total += $item['subtotal'];
+$order_number = $_SESSION['order_number'] ?? 'N/A';
+$order_date = $_SESSION['order_date'] ?? date('F d, Y h:i A');
+$change = $payment['change'];
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Receipt</title>
+<style>
+body { font-family: 'Courier New', monospace; background: #f0f0f0; padding: 20px; }
+.receipt { max-width: 400px; margin:auto; background:white; padding:30px; border-radius:10px; text-align:left; }
+h1 { text-align:center; margin-bottom:10px; }
+.item { display:flex; justify-content: space-between; margin-bottom:5px; }
+.total { font-weight:bold; margin-top:10px; }
+.footer { text-align:center; margin-top:20px; font-weight:bold; }
+button { display:block; margin: 15px auto 0; padding:10px 20px; background:#667eea; color:white; border:none; border-radius:10px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="receipt">
+<h1>🏪 Sari-Sari Store</h1>
+<div>Order #: <?php echo $order_number; ?></div>
+<div>Date: <?php echo $order_date; ?></div>
+<hr>
+<?php foreach($cart as $item): ?>
+<div class="item">
+    <div><?php echo $item['name'] . " x " . $item['quantity']; ?></div>
+    <div>₱<?php echo number_format($item['subtotal'],2); ?></div>
+</div>
+<?php endforeach; ?>
+<hr>
+<div class="total">TOTAL: ₱<?php echo number_format($total,2); ?></div>
+<div class="total">CASH: ₱<?php echo number_format($payment['cash'],2); ?></div>
+<div class="total">CHANGE: ₱<?php echo number_format($change,2); ?></div>
+<div class="footer">Thank You! Come Again! 😊</div>
+<form action="index.php" method="GET">
+    <button type="submit" onclick="<?php session_destroy(); ?>">New Order</button>
+</form>
+</div>
+</body>
+</html>
